@@ -323,8 +323,10 @@ export function unify(st, on = true) {
 
 // ---------------------------------------------------------------- 사용자 수정 저장·적용 (드라이브 동기화용)
 const EK = ['en', 'font', 'weight', 'italic', 'size', 'shadow', 'align', 'color', 'grad', 'hl', 'hlColor', 'on', 'dx', 'dy'];
-export function edits(st) { const o = {}; for (const b of st.boxes) { const e = {}; for (const k of EK) if (b[k] !== b.auto[k]) e[k] = b[k]; if (Object.keys(e).length) o[b.id] = e; } return o; }
-export function applyEdits(st, e) { if (!e) return; for (const b of st.boxes) { Object.assign(b, b.auto); if (e[b.id]) Object.assign(b, e[b.id]); } }
+// 칸 이름 = 읽은 한글(띄어쓰기 없앰). 윈도우 v2도 같은 규칙으로 찾아 맞춘다
+export const editKey = ko => (ko || '').replace(/\s+/g, '');
+export function edits(st) { const o = {}; for (const b of st.boxes) { const e = {}; for (const k of EK) if (b[k] !== b.auto[k]) e[k] = b[k]; if (Object.keys(e).length) o[editKey(b.ko)] = e; } return o; }
+export function applyEdits(st, e) { if (!e) return; for (const b of st.boxes) { Object.assign(b, b.auto); const x = e[editKey(b.ko)]; if (x) Object.assign(b, x); } }
 
 // ---------------------------------------------------------------- 전체 순서
 export async function analyze(bitmap, onP = () => { }, sig) {
