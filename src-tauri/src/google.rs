@@ -227,11 +227,6 @@ pub async fn google_token(app: AppHandle) -> Result<Token, String> {
 }
 
 #[tauri::command]
-pub fn google_has_login(app: AppHandle) -> bool {
-    load(&app).is_some()
-}
-
-#[tauri::command]
 pub fn google_cancel() {
     TURN.fetch_add(1, Ordering::SeqCst);
 }

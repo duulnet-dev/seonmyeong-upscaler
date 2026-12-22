@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import ImageFont
 
 web, work = Path(__file__).resolve().parent.parent, Path(sys.argv[1])
-www, fonts = work / "www", work / "offline" / "fonts"
+www, fonts = web / "src-tauri" / "www", work / "offline" / "fonts"
 css = ['@font-face{font-family:"Pretendard";font-weight:45 920;src:url("PretendardVariable.woff2") format("woff2")}']
 fams = set()
 for f in sorted(fonts.glob("*.ttf")):

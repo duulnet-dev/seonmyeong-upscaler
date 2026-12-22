@@ -4,6 +4,7 @@
   "mainBinaryName": "SeonmyeongUpscalerWeb",
   "version": "2.0.0",
   "identifier": "net.duulnet.seonmyeong-upscaler-web",
+  "build": { "frontendDist": "www" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
