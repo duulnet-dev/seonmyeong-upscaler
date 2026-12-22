@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>선명 AI 배경화면 업스케일러 v2</title>
+<meta name="description" content="사진을 4K·5K 배경화면으로 AI 확대하고, 영문 문구를 넣거나 한글 인포그래픽을 영어로 바꾸는 웹앱. 윈도우 v2와 구글 드라이브로 동기화돼요.">
+<meta name="theme-color" content="#14171f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Nanum+Brush+Script&family=Mr+Dafoe&family=Lilita+One&family=Jua&family=Montserrat:ital,wght@0,300..900;1,300..900&family=Parisienne&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Special+Elite&family=Nanum+Pen+Script&family=Permanent+Marker&family=Gochi+Hand&family=Caveat:wght@400..700&family=Gaegu:wght@400;700&family=Bungee&family=Black+Han+Sans&family=Bangers&family=Do+Hyeon&family=Pacifico&family=Audiowide&family=Orbitron:wght@400..900&family=Shrikhand&family=Lobster&family=Oswald:wght@200..700&family=Rye&family=Graduate&family=Abril+Fatface&family=Song+Myung&family=Anton&family=Fredericka+the+Great&family=Poiret+One&family=Bebas+Neue&family=Inter:ital,wght@0,300..900;1,300..900&family=Sedgwick+Ave+Display&family=East+Sea+Dokdo&family=Cinzel:wght@400..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Dancing+Script:wght@400..700&family=Allura&family=Raleway:wght@300..900&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <b class="logo">S</b><span class="ttl">선명 AI 배경화면 업스케일러 v2</span><span class="web">웹</span>
+  <button id="syncBtn" class="sync off" title="구글 드라이브 동기화"><i></i><span>이 기기에만 저장</span></button>
+ </header>
+
+ <aside id="left">
+  <div class="lh"><span>원본 이미지</span><span id="cnt">0개</span></div>
+  <label id="drop" tabindex="0">
+   <b>＋ 이미지를 여기로 끌어오기</b><span>또는 클릭해서 파일 선택</span><small>JPG · PNG · WebP · BMP</small>
+   <input type="file" id="fileIn" accept="image/*,.bmp,.tif,.tiff" multiple hidden>
+  </label>
+  <button id="folderBtn" class="mini">폴더째 추가</button>
+  <input type="file" id="dirIn" webkitdirectory multiple hidden>
+  <ul id="list"></ul>
+  <div class="lf"><button id="clearBtn" class="link">목록 비우기</button><button id="outBtn" class="link">저장 폴더 고르기 ↗</button></div>
+ </aside>
+
+ <main id="center">
+  <div class="ct">
+   <div class="seg" id="viewSeg"><button data-v="crop" class="on">크롭 미리보기</button><button data-v="cmp">전후 비교</button></div>
+   <div class="sp"></div>
+   <span class="lbl">크롭 위치</span>
+   <div class="seg" id="cropSeg"><button data-c="auto" class="on">✦ 피사체 자동</button><button data-c="center">가운데</button><button data-c="manual">직접 조정</button></div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><textarea id="inlineEd" spellcheck="false"></textarea><div id="empty">이미지를 추가하고 크기를 하나 이상 고르세요</div></div>
+  <div id="cards"></div>
+  <div id="info">원본 이미지를 추가하세요</div>
+ </main>
+
+ <section id="right">
+  <nav class="tabs"><button data-t="size" class="on">크기·화질</button><button data-t="quote">✎ 문구 넣기</button><button data-t="k2e">한→영 변환</button></nav>
+  <div class="panes">
+   <div class="pane on" id="p-size">
+    <h4>크기 (여러 개 고를 수 있어요)</h4>
+    <div id="sizeList"></div>
+    <div class="row"><input type="number" id="cw" min="64" max="16384" value="2560"><span>×</span><input type="number" id="ch" min="64" max="16384" value="1440"><button id="addCustom" class="btn">＋ 직접 입력</button></div>
+    <h4>노이즈 제거</h4>
+    <div class="seg full" id="noiseSeg"><button data-n="0">끔</button><button data-n="1" class="on">약</button><button data-n="2">중</button><button data-n="3">강</button></div>
+    <h4>저장 형식</h4>
+    <div class="seg full" id="fmtSeg"><button data-f="png">PNG</button><button data-f="jpg" class="on">JPG</button></div>
+    <div class="row" id="qRow"><span>JPG 화질</span><input type="range" id="quality" min="60" max="100" value="90"><b id="qv">90</b></div>
+    <h4>예상 용량</h4>
+    <div id="est" class="est">—</div>
+   </div>
+
+   <div class="pane" id="p-quote">
+    <p class="hint">글자 없는 배경에 영문 문구를 넣어요. 자동 디자인이 빈 곳과 어울리는 스타일을 골라 줘요.</p>
+    <label class="fl">큰 문구<textarea id="qMain" rows="2" placeholder="You don't have to bloom all at once"></textarea></label>
+    <label class="fl">작은 문구<input id="qSub" placeholder="slow and steady"></label>
+    <div class="row"><button id="qAuto" class="btn pri grow">✦ 자동 디자인</button><button id="qNext" class="btn">↻ 다시 추천</button></div>
+    <div class="row"><span>종류</span><select id="qGroup"><option value="">전체</option></select></div>
+    <div id="styleGrid"></div>
+    <label class="ck"><input type="checkbox" id="qAdapt" checked> 사진 밝기에 맞춰 글자색 바꾸기</label>
+    <details open><summary>글꼴</summary>
+     <div class="row"><span>큰 문구</span><select id="qFont"></select></div>
+     <div class="row"><span></span><select id="qWeight"></select><label class="ck"><input type="checkbox" id="qItalic">기울임</label><label class="ck"><input type="checkbox" id="qUpper">대문자</label></div>
+     <div class="row"><span>작은 문구</span><select id="qSubFont"></select></div>
+     <div class="row"><span></span><select id="qSubWeight"></select><label class="ck"><input type="checkbox" id="qSubItalic">기울임</label><label class="ck"><input type="checkbox" id="qSubUpper">대문자</label></div>
+    </details>
+    <div class="row"><span>정렬</span><div class="seg" id="qAlign"><button data-a="auto" class="on">자동</button><button data-a="left">왼쪽</button><button data-a="center">가운데</button><button data-a="right">오른쪽</button></div></div>
+    <div class="row"><span>색</span><label class="cl">큰<input type="color" id="qColor" value="#ffffff"></label><label class="cl">작은<input type="color" id="qSubColor" value="#f3e9d2"></label><label class="cl">외곽선<input type="color" id="qOutColor" value="#000000"></label><button id="qAutoColor" class="btn sm">자동 색</button></div>
+    <div class="sl"><span>글자 크기</span><input type="range" id="qSize" min="20" max="200" value="75"><b id="qSizeV">75</b></div>
+    <div class="sl"><span>작은 문구 크기</span><input type="range" id="qRatio" min="15" max="80" value="36"><b id="qRatioV">36%</b></div>
+    <div class="sl"><span>줄 간격</span><input type="range" id="qLine" min="80" max="180" value="112"><b id="qLineV">112%</b></div>
+    <div class="sl"><span>자간</span><input type="range" id="qTrack" min="-5" max="40" value="0"><b id="qTrackV">0%</b></div>
+    <div class="sl"><span>그림자</span><input type="range" id="qShadow" min="0" max="100" value="40"><b id="qShadowV">자동</b></div>
+    <div class="sl"><span>외곽선</span><input type="range" id="qOutline" min="0" max="10" value="0"><b id="qOutlineV">0%</b></div>
+    <div class="row"><button id="qReset" class="btn sm">위치 되돌리기</button><button id="qAll" class="btn sm">모든 이미지에 적용</button><button id="qClear" class="btn sm">문구 지우기</button></div>
+    <p class="hint">미리보기에서 글자를 끌어 옮길 수 있어요.</p>
+   </div>
+
+   <div class="pane" id="p-k2e">
+    <p class="hint">한글 인포그래픽의 글자를 찾아 지우고, 영어로 번역해서 비슷한 글꼴·크기·색으로 다시 써 줘요. 모두 이 기기 브라우저 안에서 처리돼요.</p>
+    <button id="kRun" class="btn grad big">✦ 글자 찾아서 영어로 바꾸기</button>
+    <p class="hint" id="kNote">처음 한 번은 AI 모델(약 300MB)을 받느라 몇 분 걸릴 수 있어요. 받은 뒤에는 브라우저에 보관돼요.</p>
+    <div class="row"><label class="ck"><input type="checkbox" id="kOrig"> 원본 보기</label><label class="ck"><input type="checkbox" id="kGroup" checked> 같은 종류 칸 크기 맞추기</label></div>
+    <h4>글자 칸 목록 (체크한 칸만 바꿔요)</h4>
+    <ul id="kList"></ul>
+    <div id="kEdit" class="dis">
+     <h4>영어 (고치면 바로 반영돼요 · Enter로 줄바꿈)</h4>
+     <textarea id="kEn" rows="3"></textarea>
+     <select id="kFont"></select>
+     <div class="row"><select id="kWeight"></select><label class="ck"><input type="checkbox" id="kItalic">기울임</label></div>
+     <div class="sl"><span>크기</span><input type="range" id="kSize" min="40" max="180" value="100"><b id="kSizeV">100%</b></div>
+     <div class="sl"><span>그림자</span><input type="range" id="kShadow" min="0" max="100" value="0"><b id="kShadowV">0</b></div>
+     <div class="seg full" id="kAlign"><button data-a="left">왼쪽</button><button data-a="center">가운데</button><button data-a="right">오른쪽</button></div>
+     <div class="row"><label class="cl">글자 색<input type="color" id="kColor" value="#ffffff"></label><label class="ck"><input type="checkbox" id="kGrad">그라데이션</label><button id="kOrigColor" class="btn sm">원래 색</button></div>
+     <h4>강조 단어 (쉼표로 구분)</h4>
+     <div class="row"><input id="kHl" placeholder="예) leave, life"><label class="cl">강조 색<input type="color" id="kHlColor" value="#f5c518"></label></div>
+     <p class="hint">미리보기에서 글자 칸을 클릭하면 선택, 끌면 위치를 옮겨요. 두 번 누르면 바로 고쳐요.</p>
+    </div>
+   </div>
+  </div>
+  <button id="runBtn" class="run" disabled>▶ 배경화면 만들기 (0장 · 0개 파일)</button>
+ </section>
+
+ <footer id="bottom">
+  <div id="prog"><i></i></div>
+  <span class="ex">저장 이름 예시 <b id="nameEx">—</b></span>
+  <span class="sp"></span>
+  <label>AI 모델 <select id="model"><option value="photo">사진·풍경</option><option value="anime">일러스트·애니</option></select></label>
+  <label>저장 위치 <select id="outSel"><option value="dl">다운로드 폴더</option><option value="dir">직접 고른 폴더</option><option value="drive">구글 드라이브</option></select></label>
+  <span id="dev" class="dev"><i></i><span>확인 중</span></span>
+ </footer>
+</div>
+<div id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

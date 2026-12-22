@@ -1,0 +1,16 @@
+{
+  "name": "선명 AI 배경화면 업스케일러 v2",
+  "short_name": "선명 업스케일러",
+  "description": "사진을 4K·5K 배경화면으로 AI 확대, 영문 문구 넣기, 한글 인포그래픽 영어로 바꾸기",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14171f",
+  "theme_color": "#14171f",
+  "lang": "ko",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
