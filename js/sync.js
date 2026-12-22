@@ -91,11 +91,12 @@ export async function sync(interactive = false) {
     if (interactive) await getToken(true);
     await ensureFile();
     for (let tries = 0; tries < 3; tries++) {
-      let remote = null, v = null, needUp = true, changedLocal = false;
+      let remote = null, v = null, needUp = true, changedLocal = false, sentAt = data.savedAt || 0;
       if (cfg.fileId) {
         v = await version(cfg.fileId);
         if (v !== cfg.lastVersion || interactive) {
-          remote = await (await api(`/files/${cfg.fileId}?alt=media`)).json().catch(() => null);
+          const txt = await (await api(`/files/${cfg.fileId}?alt=media`)).text();
+          try { remote = JSON.parse(txt); } catch (e) { throw new Error('badjson'); }   // 망가진 파일은 덮어쓰지 않음
           if (remote) {
             const before = JSON.stringify(data), merged = merge(data, remote);
             changedLocal = JSON.stringify(merged) !== before; data = merged; ls.set('data', data);
@@ -106,7 +107,7 @@ export async function sync(interactive = false) {
       }
       if (needUp) {
         if (cfg.fileId && v != null && await version(cfg.fileId) !== v) continue;   // 그 사이 다른 기기가 먼저 올림 → 다시 받아 합치기
-        const body = JSON.stringify(data);
+        sentAt = data.savedAt || 0; const body = JSON.stringify(data);
         let up;
         if (cfg.fileId) up = await (await api(`/files/${cfg.fileId}?uploadType=media&fields=id,version`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }, UP)).json();
         else {
@@ -117,16 +118,21 @@ export async function sync(interactive = false) {
         }
         cfg.lastVersion = up.version;
       } else cfg.lastVersion = v;
-      cfg.pushedAt = data.savedAt || 0;
+      cfg.pushedAt = sentAt;
       ls.set('sync', cfg);
       if (changedLocal) listeners.forEach(f => f(status, data, true));
       break;
     }
     emit('on', '드라이브 동기화됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
-    if (e.message === 'login') emit('login', '드라이브 다시 로그인 필요 (눌러서 연결)');
+    if (e.message === 'badjson') emit('err', '드라이브의 data.json이 망가져 있어요 · 이 기기에 저장 중');
+    else if (e.message === 'login') emit('login', '드라이브 다시 로그인 필요 (눌러서 연결)');
     else emit('err', '드라이브 연결 안 됨 · 이 기기에 저장 중');
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    // 올리는 동안 또 고쳤으면 곧 다시 올림
+    if (cfg.on && (data.savedAt || 0) > (cfg.pushedAt || 0) && status.state === 'on') { clearTimeout(pushT); pushT = setTimeout(() => sync(), 1500); }
+  }
 }
 export async function connect() { cfg.on = true; ls.set('sync', cfg); await sync(true); }
 // 연결 끊기: 이 기기에서만 끊는다 (같은 클라이언트 ID를 쓰는 다른 앱 연결은 그대로 — revoke 하지 않음)
