@@ -190,6 +190,11 @@ const idb = () => new Promise((res, rej) => { const r = indexedDB.open('w4kup', 
 async function kvGet(k) { const db = await idb(); return new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); }
 async function kvSet(k, v) { const db = await idb(); return new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); }
 async function pickDir() {
+  if (self.W4K_DESK) {   // EXE판: 윈도우 폴더 고르기 창
+    const d = await W4K_DESK.pickDir();
+    if (d) toast('저장 폴더: ' + d); else if (!(await W4K_DESK.outDir())) { local.out = 'dl'; $('outSel').value = 'dl'; saveLocal(); }
+    return;
+  }
   if (!self.showDirectoryPicker) { toast('이 기기 브라우저는 폴더 고르기를 지원하지 않아요. 다운로드 폴더에 저장할게요.'); local.out = 'dl'; $('outSel').value = 'dl'; saveLocal(); return; }
   try { dirHandle = await showDirectoryPicker({ id: 'w4kup-out', mode: 'readwrite' }); await kvSet('dir', dirHandle); toast('저장 폴더: ' + dirHandle.name); }
   catch (e) { if (!dirHandle) { local.out = 'dl'; $('outSel').value = 'dl'; saveLocal(); } }
@@ -197,6 +202,7 @@ async function pickDir() {
 kvGet('dir').then(h => { if (h) dirHandle = h; }).catch(() => { });
 async function fileExists(name) { if (!dirHandle) return false; try { await dirHandle.getFileHandle(name); return true; } catch (e) { return false; } }
 async function saveBlob(blob, name, used) {
+  if (self.W4K_DESK && local.out !== 'drive') return W4K_DESK.save(blob, name, local.out === 'dir');   // 겹치는 이름은 프로그램이 _2, _3 을 붙임
   // 같은 이름이 있으면 _2, _3 … 을 붙인다 (원본·기존 결과는 덮어쓰지 않음)
   const m = /^(.*)(\.[^.]+)$/.exec(name); let n = name, i = 2;
   while (used.has(n.toLowerCase()) || (local.out === 'dir' && await fileExists(n))) n = `${m[1]}_${i++}${m[2]}`;

@@ -13,15 +13,16 @@ export function ort() {
   });
   return ortP;
 }
+const MB = self.W4K_MODEL_BASE || 'models/';   // EXE판은 프로그램에 같이 든 파일을 씀
 export const MODELS = {
-  photo: { name: '사진·풍경', url: 'models/realesrgan-x4plus.onnx', size: 67e6 },
-  anime: { name: '일러스트·애니', url: 'models/realesrgan-x4plus-anime.onnx', size: 18e6 },
+  photo: { name: '사진·풍경', url: MB + 'realesrgan-x4plus.onnx', size: 67e6 },
+  anime: { name: '일러스트·애니', url: MB + 'realesrgan-x4plus-anime.onnx', size: 18e6 },
 };
 const CACHE = 'w4kup-models-v1';
 // 모델 파일 받기 (한 번 받으면 브라우저에 보관) — onProg(받은 바이트, 전체)
 export async function fetchModel(url, onProg) {
   let cache = null;
-  try { cache = await caches.open(CACHE); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) { }
+  if (!self.W4K_DESK) try { cache = await caches.open(CACHE); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) { }
   const r = await fetch(url);
   if (!r.ok) throw new Error('모델 파일을 받지 못했어요: ' + url);
   const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), chunks = []; let got = 0;

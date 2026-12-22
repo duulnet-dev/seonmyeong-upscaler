@@ -1,6 +1,7 @@
 // 구글 드라이브 동기화 — 윈도우 v2와 같은 파일을 읽고 쓴다.
 // 드라이브: 「선명업스케일러」/data.json (설정·문구·번역 수정), 「선명업스케일러/결과」 (사진은 버튼을 눌렀을 때만)
 // 방식(정창실과 같음): 기기에 먼저 저장 → 고치면 1.5초 뒤 올림 → 화면이 켜진 동안 15초마다 version 만 확인, 바뀌면 내려받아 합침
+const DESK = globalThis.W4K_DESK || null;     // EXE판이면 구글 로그인을 프로그램(Rust)이 맡음
 export const CLIENT_ID = '479052168598-ma64d5d88lfq4rcjdci3j5pi0gajigp5.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const P = 'w4kup.';                     // 같은 github.io 주소의 다른 앱과 겹치지 않게
@@ -37,7 +38,21 @@ function loadGIS() {
     s.onload = () => res(); s.onerror = () => rej(new Error('구글 로그인 스크립트를 불러오지 못했어요')); document.head.append(s);
   });
 }
+async function deskToken(interactive) {
+  if (token && token.exp > Date.now() + 60000) return token.t;
+  let r;
+  try { r = await DESK.invoke('google_token'); }
+  catch (e) {
+    if (String(e) !== 'login') throw new Error(String(e));
+    if (!interactive) throw new Error('login');
+    emit('login', '브라우저에서 로그인해 주세요');
+    try { r = await DESK.invoke('google_login'); } catch (e2) { console.warn(String(e2)); throw new Error('login'); }
+  }
+  token = { t: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 }; ls.set('token', token);
+  return token.t;
+}
 function getToken(interactive) {
+  if (DESK) return deskToken(interactive);
   return new Promise(async (res, rej) => {
     if (token && token.exp > Date.now() + 60000) return res(token.t);
     try { await loadGIS(); } catch (e) { return rej(e); }
@@ -47,10 +62,10 @@ function getToken(interactive) {
     try { tc.requestAccessToken({ prompt: interactive ? 'consent' : '' }); } catch (e) { rej(e); }
   });
 }
-async function api(path, opt = {}, base = API) {
+async function api(path, opt = {}, base = API, again = !!DESK) {
   const t = await getToken(false);
   const r = await fetch(base + path, { ...opt, headers: { Authorization: 'Bearer ' + t, ...(opt.headers || {}) } });
-  if (r.status === 401) { token = null; ls.set('token', null); throw new Error('login'); }
+  if (r.status === 401) { token = null; ls.set('token', null); if (again) return api(path, opt, base, false); throw new Error('login'); }
   if (!r.ok) throw new Error('드라이브 오류 ' + r.status);
   return r;
 }
@@ -134,9 +149,12 @@ export async function sync(interactive = false) {
     if (cfg.on && (data.savedAt || 0) > (cfg.pushedAt || 0) && status.state === 'on') { clearTimeout(pushT); pushT = setTimeout(() => sync(), 1500); }
   }
 }
-export async function connect() { cfg.on = true; ls.set('sync', cfg); await sync(true); }
+export async function connect() {
+  if (DESK && busy) { await DESK.invoke('google_cancel'); while (busy) await new Promise(r => setTimeout(r, 100)); }   // 로그인 창을 닫았다가 다시 누른 경우
+  cfg.on = true; ls.set('sync', cfg); await sync(true);
+}
 // 연결 끊기: 이 기기에서만 끊는다 (같은 클라이언트 ID를 쓰는 다른 앱 연결은 그대로 — revoke 하지 않음)
-export function disconnect() { cfg = { on: false, fileId: null, folderId: null, outId: null, lastVersion: null }; token = null; ls.set('sync', cfg); ls.set('token', null); emit('off', '이 기기에만 저장'); }
+export function disconnect() { if (DESK) DESK.invoke('google_logout').catch(() => { }); cfg = { on: false, fileId: null, folderId: null, outId: null, lastVersion: null }; token = null; ls.set('sync', cfg); ls.set('token', null); emit('off', '이 기기에만 저장'); }
 export async function uploadImage(blob, name) {
   await getToken(false); await ensureFile();
   if (!cfg.outId) { cfg.outId = await findOrCreateFolder(OUT, cfg.folderId); ls.set('sync', cfg); }

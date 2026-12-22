@@ -11,7 +11,7 @@ const M = {
 };
 Object.assign(M, self.W4K_K2E_MODELS || {});   // 시험용 경로 바꾸기
 const FAKE = self.W4K_K2E_FAKE || null;          // 시험용 (모델 없이 흐름만 확인)
-const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1';
+const TF_URL = self.W4K_TF_URL || 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1';
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 
 export const FONTS = [
@@ -227,6 +227,7 @@ async function translator(onP) {
   if (tr) return tr;
   const T = await import(/* @vite-ignore */ TF_URL);
   T.env.allowLocalModels = false;
+  if (self.W4K_TF_ENV) self.W4K_TF_ENV(T.env);     // EXE판: 같이 든 번역 모델 사용
   tr = await T.pipeline('translation', 'Xenova/opus-mt-ko-en', { progress_callback: p => { if (p.status === 'progress' && onP) onP(p.loaded, p.total); } });
   return tr;
 }
